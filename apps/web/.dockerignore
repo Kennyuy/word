@@ -1,0 +1,34 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Git
+.git/
+.gitignore
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Local config
+.env
+.env.local
+.env.*.local
+*.log
+
+# Documentation
+README.md
+*.md
+
+# Testing
+coverage/
+.nyc_output/

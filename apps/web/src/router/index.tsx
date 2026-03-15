@@ -6,7 +6,14 @@ import Register from '@/pages/auth/Register';
 import VocabularyList from '@/pages/Vocabulary';
 import VocabularyDetail from '@/pages/Vocabulary/Detail';
 import Learn from '@/pages/Learn';
+import LearnResult from '@/pages/LearnResult';
 import Profile from '@/pages/Profile';
+import Favorites from '@/pages/Favorites';
+import Settings from '@/pages/Settings';
+import Stats from '@/pages/Stats';
+import Achievements from '@/pages/Achievements';
+import Leaderboard from '@/pages/Leaderboard';
+import Report from '@/pages/Report';
 import AuthGuard from './AuthGuard';
 import GuestGuard from './GuestGuard';
 
@@ -56,8 +63,36 @@ export const router = createBrowserRouter([
             element: <Learn />,
           },
           {
+            path: '/learn/result',
+            element: <LearnResult />,
+          },
+          {
+            path: '/favorites',
+            element: <Favorites />,
+          },
+          {
+            path: '/settings',
+            element: <Settings />,
+          },
+          {
             path: '/profile',
             element: <Profile />,
+          },
+          {
+            path: '/stats',
+            element: <Stats />,
+          },
+          {
+            path: '/achievements',
+            element: <Achievements />,
+          },
+          {
+            path: '/leaderboard',
+            element: <Leaderboard />,
+          },
+          {
+            path: '/report',
+            element: <Report />,
           },
         ],
       },

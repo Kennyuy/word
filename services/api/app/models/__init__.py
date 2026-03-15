@@ -2,7 +2,6 @@
 
 from app.models.user import User
 from app.models.word import (
-    Achievement,
     UserWordBook,
     Word,
     WordBook,
@@ -11,7 +10,7 @@ from app.models.word import (
     WordTag,
     WordTagRelation,
 )
-from app.models.learning import DailyStats, LearningRecord, UserAchievement, UserWord
+from app.models.learning import Achievement, DailyStats, LearningRecord, UserAchievement, UserWord
 
 __all__ = [
     "User",

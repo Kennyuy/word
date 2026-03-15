@@ -1,0 +1,182 @@
+[
+  {
+    "code": "first_word",
+    "name": "初学者",
+    "description": "学习第一个单词",
+    "icon": "seedling",
+    "condition_type": "words_learned",
+    "condition_value": 1,
+    "points": 10
+  },
+  {
+    "code": "vocabulary_100",
+    "name": "入门者",
+    "description": "累计学习100个单词",
+    "icon": "book",
+    "condition_type": "words_learned",
+    "condition_value": 100,
+    "points": 50
+  },
+  {
+    "code": "vocabulary_500",
+    "name": "进阶者",
+    "description": "累计学习500个单词",
+    "icon": "books",
+    "condition_type": "words_learned",
+    "condition_value": 500,
+    "points": 100
+  },
+  {
+    "code": "vocabulary_1000",
+    "name": "达人",
+    "description": "累计学习1000个单词",
+    "icon": "trophy",
+    "condition_type": "words_learned",
+    "condition_value": 1000,
+    "points": 200
+  },
+  {
+    "code": "vocabulary_3000",
+    "name": "大师",
+    "description": "累计学习3000个单词",
+    "icon": "crown",
+    "condition_type": "words_learned",
+    "condition_value": 3000,
+    "points": 500
+  },
+  {
+    "code": "vocabulary_5000",
+    "name": "词汇王",
+    "description": "累计学习5000个单词",
+    "icon": "star",
+    "condition_type": "words_learned",
+    "condition_value": 5000,
+    "points": 1000
+  },
+  {
+    "code": "streak_7",
+    "name": "坚持一周",
+    "description": "连续学习7天",
+    "icon": "calendar-check",
+    "condition_type": "days_streak",
+    "condition_value": 7,
+    "points": 30
+  },
+  {
+    "code": "streak_30",
+    "name": "坚持一月",
+    "description": "连续学习30天",
+    "icon": "calendar-star",
+    "condition_type": "days_streak",
+    "condition_value": 30,
+    "points": 100
+  },
+  {
+    "code": "streak_100",
+    "name": "百日坚持",
+    "description": "连续学习100天",
+    "icon": "fire",
+    "condition_type": "days_streak",
+    "condition_value": 100,
+    "points": 300
+  },
+  {
+    "code": "streak_365",
+    "name": "年度达人",
+    "description": "连续学习365天",
+    "icon": "medal",
+    "condition_type": "days_streak",
+    "condition_value": 365,
+    "points": 1000
+  },
+  {
+    "code": "accuracy_80",
+    "name": "精准记忆",
+    "description": "正确率达到80%",
+    "icon": "target",
+    "condition_type": "accuracy",
+    "condition_value": 80,
+    "points": 50
+  },
+  {
+    "code": "accuracy_90",
+    "name": "过目不忘",
+    "description": "正确率达到90%",
+    "icon": "brain",
+    "condition_type": "accuracy",
+    "condition_value": 90,
+    "points": 100
+  },
+  {
+    "code": "accuracy_95",
+    "name": "记忆大师",
+    "description": "正确率达到95%",
+    "icon": "gem",
+    "condition_type": "accuracy",
+    "condition_value": 95,
+    "points": 200
+  },
+  {
+    "code": "mastered_50",
+    "name": "掌握基础",
+    "description": "掌握50个单词",
+    "icon": "check-circle",
+    "condition_type": "mastered_words",
+    "condition_value": 50,
+    "points": 50
+  },
+  {
+    "code": "mastered_200",
+    "name": "稳步提升",
+    "description": "掌握200个单词",
+    "icon": "trending-up",
+    "condition_type": "mastered_words",
+    "condition_value": 200,
+    "points": 100
+  },
+  {
+    "code": "mastered_500",
+    "name": "词汇专家",
+    "description": "掌握500个单词",
+    "icon": "award",
+    "condition_type": "mastered_words",
+    "condition_value": 500,
+    "points": 200
+  },
+  {
+    "code": "mastered_1000",
+    "name": "词汇大师",
+    "description": "掌握1000个单词",
+    "icon": "ribbon",
+    "condition_type": "mastered_words",
+    "condition_value": 1000,
+    "points": 500
+  },
+  {
+    "code": "study_time_10h",
+    "name": "勤奋学习",
+    "description": "累计学习10小时",
+    "icon": "clock",
+    "condition_type": "total_time",
+    "condition_value": 10,
+    "points": 30
+  },
+  {
+    "code": "study_time_50h",
+    "name": "刻苦钻研",
+    "description": "累计学习50小时",
+    "icon": "hourglass",
+    "condition_type": "total_time",
+    "condition_value": 50,
+    "points": 100
+  },
+  {
+    "code": "study_time_100h",
+    "name": "学习狂人",
+    "description": "累计学习100小时",
+    "icon": "stopwatch",
+    "condition_type": "total_time",
+    "condition_value": 100,
+    "points": 200
+  }
+]

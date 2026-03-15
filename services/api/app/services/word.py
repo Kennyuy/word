@@ -6,8 +6,16 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.word import Word, WordBook, WordBookWord, WordDefinition, WordTag, WordTagRelation
-from app.models.user import UserWordBook
+from app.models.word import (
+    UserFavoriteWord,
+    UserWordBook,
+    Word,
+    WordBook,
+    WordBookWord,
+    WordDefinition,
+    WordTag,
+    WordTagRelation,
+)
 from app.schemas.word import WordBookCreate, WordDefinitionBase
 
 
@@ -37,15 +45,37 @@ async def list_words(
     page_size: int = 20,
     keyword: str | None = None,
     tag_id: int | None = None,
+    pos: str | None = None,
+    book_id: int | None = None,
 ) -> tuple[list[Word], int]:
-    """获取词汇列表"""
+    """获取词汇列表
+
+    Args:
+        db: 数据库会话
+        page: 页码
+        page_size: 每页数量
+        keyword: 关键词搜索（模糊匹配单词）
+        tag_id: 标签ID筛选
+        pos: 词性筛选（如 n., v., adj. 等）
+        book_id: 词书ID筛选
+    """
     query = select(Word).options(selectinload(Word.definitions))
 
+    # 关键词搜索
     if keyword:
         query = query.where(Word.word.ilike(f"%{keyword}%"))
 
+    # 标签筛选
     if tag_id:
         query = query.join(WordTagRelation).where(WordTagRelation.tag_id == tag_id)
+
+    # 词性筛选
+    if pos:
+        query = query.join(WordDefinition).where(WordDefinition.pos == pos)
+
+    # 词书筛选
+    if book_id:
+        query = query.join(WordBookWord).where(WordBookWord.book_id == book_id)
 
     # 统计总数
     count_query = select(func.count()).select_from(query.subquery())
@@ -57,6 +87,28 @@ async def list_words(
     words = list(result.scalars().all())
 
     return words, total
+
+
+async def search_words(
+    db: AsyncSession,
+    query: str,
+    limit: int = 10,
+) -> list[Word]:
+    """搜索词汇（自动补全）
+
+    Args:
+        db: 数据库会话
+        query: 搜索词
+        limit: 返回数量限制
+    """
+    result = await db.execute(
+        select(Word)
+        .options(selectinload(Word.definitions))
+        .where(Word.word.ilike(f"{query}%"))
+        .order_by(Word.word)
+        .limit(limit)
+    )
+    return list(result.scalars().all())
 
 
 async def get_word_book_by_id(db: AsyncSession, book_id: int) -> WordBook | None:
@@ -261,3 +313,113 @@ async def update_user_word_book_progress(
         await db.flush()
         await db.refresh(user_book)
     return user_book
+
+
+# ============ 生词本功能 ============
+
+
+async def add_favorite_word(
+    db: AsyncSession,
+    user_id: int,
+    word_id: int,
+    note: str | None = None,
+) -> UserFavoriteWord:
+    """添加词汇到生词本"""
+    # 检查是否已存在
+    result = await db.execute(
+        select(UserFavoriteWord).where(
+            UserFavoriteWord.user_id == user_id,
+            UserFavoriteWord.word_id == word_id,
+        )
+    )
+    existing = result.scalar_one_or_none()
+    if existing:
+        # 更新笔记
+        if note is not None:
+            existing.note = note
+            await db.flush()
+            await db.refresh(existing)
+        return existing
+
+    favorite = UserFavoriteWord(
+        user_id=user_id,
+        word_id=word_id,
+        note=note,
+    )
+    db.add(favorite)
+    await db.flush()
+    await db.refresh(favorite)
+    return favorite
+
+
+async def remove_favorite_word(db: AsyncSession, user_id: int, word_id: int) -> bool:
+    """从生词本移除词汇"""
+    result = await db.execute(
+        select(UserFavoriteWord).where(
+            UserFavoriteWord.user_id == user_id,
+            UserFavoriteWord.word_id == word_id,
+        )
+    )
+    favorite = result.scalar_one_or_none()
+    if favorite:
+        await db.delete(favorite)
+        return True
+    return False
+
+
+async def get_user_favorites(
+    db: AsyncSession,
+    user_id: int,
+    page: int = 1,
+    page_size: int = 20,
+) -> tuple[list[UserFavoriteWord], int]:
+    """获取用户生词本列表"""
+    query = (
+        select(UserFavoriteWord)
+        .options(selectinload(UserFavoriteWord.word).selectinload(Word.definitions))
+        .where(UserFavoriteWord.user_id == user_id)
+        .order_by(UserFavoriteWord.created_at.desc())
+    )
+
+    # 统计总数
+    count_query = select(func.count()).select_from(query.subquery())
+    total = (await db.execute(count_query)).scalar() or 0
+
+    # 分页
+    query = query.offset((page - 1) * page_size).limit(page_size)
+    result = await db.execute(query)
+    favorites = list(result.scalars().all())
+
+    return favorites, total
+
+
+async def is_word_favorited(db: AsyncSession, user_id: int, word_id: int) -> bool:
+    """检查词汇是否在生词本中"""
+    result = await db.execute(
+        select(UserFavoriteWord).where(
+            UserFavoriteWord.user_id == user_id,
+            UserFavoriteWord.word_id == word_id,
+        )
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def update_favorite_note(
+    db: AsyncSession,
+    user_id: int,
+    word_id: int,
+    note: str,
+) -> UserFavoriteWord | None:
+    """更新生词本笔记"""
+    result = await db.execute(
+        select(UserFavoriteWord).where(
+            UserFavoriteWord.user_id == user_id,
+            UserFavoriteWord.word_id == word_id,
+        )
+    )
+    favorite = result.scalar_one_or_none()
+    if favorite:
+        favorite.note = note
+        await db.flush()
+        await db.refresh(favorite)
+    return favorite

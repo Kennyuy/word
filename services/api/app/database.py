@@ -52,3 +52,14 @@ async def init_db() -> None:
 async def close_db() -> None:
     """关闭数据库连接"""
     await engine.dispose()
+
+
+async def get_db_pool_status() -> dict:
+    """获取数据库连接池状态"""
+    pool = engine.pool
+    return {
+        "pool_size": pool.size(),
+        "checked_out": pool.checkedout(),
+        "overflow": pool.overflow(),
+        "total": pool.size() + pool.overflow(),
+    }

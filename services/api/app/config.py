@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Any
 
-from pydantic import field_validator
+from pydantic import field_validator, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +32,25 @@ class Settings(BaseSettings):
 
     # CORS配置
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:8081"]
+
+    # OAuth 配置 - Google
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/oauth/google/callback"
+
+    # OAuth 配置 - GitHub
+    github_client_id: str = ""
+    github_client_secret: str = ""
+    github_redirect_uri: str = "http://localhost:8000/oauth/github/callback"
+
+    @field_validator("jwt_secret_key", "app_secret_key", mode="after")
+    @classmethod
+    def validate_secret_keys(cls, v: str, info) -> str:
+        if info.data.get("app_env") == "production" and v == "change-me-in-production":
+            raise ValueError("生产环境必须设置强密钥，不能使用默认值")
+        if v == "change-me-in-production" and len(v) < 32:
+            raise ValueError("密钥长度必须至少32字符")
+        return v
 
     @field_validator("cors_origins", mode="before")
     @classmethod

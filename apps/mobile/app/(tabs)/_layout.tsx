@@ -17,15 +17,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="vocabulary"
         options={{
-          title: '我的',
+          title: '词库',
         }}
       />
       <Tabs.Screen
-        name="settings"
+        name="profile"
         options={{
-          title: '设置',
+          title: '我的',
         }}
       />
     </Tabs>

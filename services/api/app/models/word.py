@@ -48,6 +48,7 @@ class Word(Base):
     definitions = relationship("WordDefinition", back_populates="word", cascade="all, delete-orphan")
     user_words = relationship("UserWord", back_populates="word", cascade="all, delete-orphan")
     book_words = relationship("WordBookWord", back_populates="word", cascade="all, delete-orphan")
+    favorite_entries = relationship("UserFavoriteWord", back_populates="word", cascade="all, delete-orphan")
 
 
 class WordDefinition(Base):
@@ -126,3 +127,21 @@ class UserWordBook(Base):
     # 关系
     user = relationship("User", back_populates="word_books")
     word_book = relationship("WordBook", back_populates="user_books")
+
+
+class UserFavoriteWord(Base):
+    """用户生词本/收藏词汇表"""
+
+    __tablename__ = "user_favorite_words"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    word_id: Mapped[int] = mapped_column(ForeignKey("words.id", ondelete="CASCADE"), nullable=False)
+
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)  # 用户笔记
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    # 关系
+    user = relationship("User", back_populates="favorite_words")
+    word = relationship("Word", back_populates="favorite_entries")

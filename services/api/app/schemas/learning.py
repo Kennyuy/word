@@ -100,3 +100,115 @@ class LearningStatsResponse(BaseModel):
     current_streak: int
     longest_streak: int
     accuracy: float
+
+
+# ============ 选择题模式 ============
+
+
+class ChoiceOption(BaseModel):
+    """选择题选项"""
+
+    id: int
+    text: str
+    is_correct: bool = False
+
+
+class ChoiceQuestionResponse(BaseModel):
+    """选择题题目响应"""
+
+    word_id: int
+    word: str
+    question_type: str  # definition_to_word / word_to_definition
+    options: list[ChoiceOption]
+
+
+class ChoiceAnswerSubmit(BaseModel):
+    """选择题答案提交"""
+
+    word_id: int
+    selected_option_id: int
+    response_time: int = Field(..., ge=0)  # 毫秒
+
+
+class ChoiceAnswerResponse(BaseModel):
+    """选择题答案响应"""
+
+    word_id: int
+    is_correct: bool
+    correct_option_id: int
+    quality: int  # 根据答题结果计算的SM-2质量评分
+
+
+# ============ 拼写模式 ============
+
+
+class SpellingQuestionResponse(BaseModel):
+    """拼写题题目响应"""
+
+    word_id: int
+    definition: str  # 显示释义让用户拼写单词
+    phonetic: str | None  # 音标提示（可选）
+    hint: str | None = None  # 首字母提示等
+
+
+class SpellingAnswerSubmit(BaseModel):
+    """拼写答案提交"""
+
+    word_id: int
+    user_input: str  # 用户输入的单词
+    response_time: int = Field(..., ge=0)  # 毫秒
+
+
+class SpellingAnswerResponse(BaseModel):
+    """拼写答案响应"""
+
+    word_id: int
+    is_correct: bool
+    correct_word: str
+    user_input: str
+    similarity: float  # 相似度 0-1
+    quality: int  # 根据答题结果计算的SM-2质量评分
+
+
+# ============ 学习会话 ============
+
+
+class SessionStartRequest(BaseModel):
+    """开始学习会话请求"""
+
+    mode: str = "card"  # card / choice / spell
+    book_id: int | None = None
+    new_limit: int = Field(20, ge=1, le=100)
+    review_limit: int = Field(50, ge=1, le=200)
+
+
+class SessionProgressResponse(BaseModel):
+    """学习会话进度响应"""
+
+    session_id: str
+    status: str
+    mode: str
+    total_words: int
+    completed_words: int
+    correct_words: int
+    progress_percentage: float
+    total_time_seconds: int
+    started_at: datetime | None
+    completed_at: datetime | None
+
+
+class SessionResultResponse(BaseModel):
+    """学习会话结果响应"""
+
+    session_id: str
+    status: str
+    mode: str
+    total_words: int
+    completed_words: int
+    correct_words: int
+    accuracy: float
+    avg_quality: float
+    total_time_seconds: int
+    started_at: datetime | None
+    completed_at: datetime | None
+    word_results: list[dict] = []

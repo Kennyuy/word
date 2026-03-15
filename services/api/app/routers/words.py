@@ -22,6 +22,7 @@ from app.services.word import (
     add_user_word_book,
     add_word_to_book,
     create_word_book,
+    delete_word_book,
     get_user_word_books,
     get_word_book_by_id,
     get_word_book_detail,
@@ -30,40 +31,52 @@ from app.services.word import (
     list_word_books,
     list_words,
     remove_user_word_book,
+    search_words,
 )
 
 router = APIRouter()
 
 
-# ============ 词汇相关 ============
+# ============ 词汇列表（放在最前面，避免路由冲突）=============
 
 @router.get("/", response_model=PaginatedResponse[WordResponse])
 async def get_words(
     db: Annotated[AsyncSession, Depends(get_db)],
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    keyword: str | None = Query(None),
-    tag_id: int | None = Query(None),
+    keyword: str | None = Query(None, min_length=1, max_length=100, description="关键词搜索"),
+    tag_id: int | None = Query(None, ge=1, description="标签ID筛选"),
+    pos: str | None = Query(None, max_length=20, description="词性筛选（如 n., v., adj.）"),
+    book_id: int | None = Query(None, ge=1, description="词书ID筛选"),
 ) -> PaginatedResponse[WordResponse]:
-    """获取词汇列表"""
-    words, total = await list_words(db, page, page_size, keyword, tag_id)
+    """获取词汇列表
+
+    支持多种筛选条件：
+    - keyword: 模糊搜索单词
+    - tag_id: 按标签筛选
+    - pos: 按词性筛选
+    - book_id: 按词书筛选
+    """
+    words, total = await list_words(db, page, page_size, keyword, tag_id, pos, book_id)
     items = [WordResponse.model_validate(w) for w in words]
     return PaginatedResponse.create(items, total, page, page_size)
 
 
-@router.get("/{word_id}", response_model=WordResponse)
-async def get_word(
-    word_id: int,
+@router.get("/search", response_model=list[WordResponse])
+async def search_vocabulary(
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> WordResponse:
-    """获取词汇详情"""
-    word = await get_word_by_id(db, word_id)
-    if not word:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="词汇不存在")
-    return WordResponse.model_validate(word)
+    q: str = Query(..., min_length=1, description="搜索词"),
+    limit: int = Query(10, ge=1, le=50, description="返回数量"),
+) -> list[WordResponse]:
+    """搜索词汇（自动补全）
+
+    根据输入的前缀快速搜索匹配的词汇，用于搜索框自动补全。
+    """
+    words = await search_words(db, q, limit)
+    return [WordResponse.model_validate(w) for w in words]
 
 
-# ============ 词书相关 ============
+# ============ 词书相关（具体路径放在动态路径前面）=============
 
 @router.get("/books", response_model=PaginatedResponse[WordBookResponse])
 async def get_word_books(
@@ -126,8 +139,6 @@ async def delete_book(
     current_user: Annotated[UserResponse, Depends(get_current_user)],
 ) -> MessageResponse:
     """删除词书"""
-    from app.services.word import delete_word_book
-
     book = await get_word_book_by_id(db, book_id)
     if not book:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="词书不存在")
@@ -221,3 +232,17 @@ async def remove_my_book(
     """从我的学习列表移除词书"""
     await remove_user_word_book(db, current_user.id, book_id)
     return MessageResponse(message="词书已从学习列表移除")
+
+
+# ============ 词汇详情（动态路径放在最后）=============
+
+@router.get("/{word_id}", response_model=WordResponse)
+async def get_word(
+    word_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> WordResponse:
+    """获取词汇详情"""
+    word = await get_word_by_id(db, word_id)
+    if not word:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="词汇不存在")
+    return WordResponse.model_validate(word)

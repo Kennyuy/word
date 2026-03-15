@@ -1,0 +1,25 @@
+# Abandon Web Development Dockerfile
+# Enables hot reload for development
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install pnpm
+RUN corepack enable && corepack prepare pnpm@latest --activate
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages ./packages
+
+# Install dependencies
+RUN pnpm install
+
+# Copy source code
+COPY apps/web ./apps/web
+
+# Expose dev server port
+EXPOSE 5173
+
+# Start dev server
+CMD ["pnpm", "--filter", "web", "dev", "--host"]

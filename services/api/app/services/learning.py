@@ -258,13 +258,15 @@ async def get_calendar(
 
 async def get_learning_stats(db: AsyncSession, user_id: int) -> dict[str, Any]:
     """获取学习统计汇总"""
+    from sqlalchemy import case
+
     # 总词汇数和各状态数量
     total_result = await db.execute(
         select(
             func.count().label("total"),
-            func.sum(func.case((UserWord.status == 2, 1), else_=0)).label("mastered"),
-            func.sum(func.case((UserWord.status == 1, 1), else_=0)).label("learning"),
-            func.sum(func.case((UserWord.status == 0, 1), else_=0)).label("new"),
+            func.sum(case((UserWord.status == 2, 1), else_=0)).label("mastered"),
+            func.sum(case((UserWord.status == 1, 1), else_=0)).label("learning"),
+            func.sum(case((UserWord.status == 0, 1), else_=0)).label("new"),
         ).where(UserWord.user_id == user_id)
     )
     row = total_result.one()
@@ -419,3 +421,231 @@ async def check_and_unlock_achievements(db: AsyncSession, user_id: int) -> list[
         await db.flush()
 
     return unlocked
+
+
+async def get_learning_curve(
+    db: AsyncSession,
+    user_id: int,
+    days: int = 30,
+) -> list[dict[str, Any]]:
+    """获取学习曲线数据
+
+    Args:
+        db: 数据库会话
+        user_id: 用户ID
+        days: 获取最近多少天的数据
+
+    Returns:
+        学习曲线数据列表，每天包含日期、学习词汇数、复习词汇数、正确率
+    """
+    from datetime import timedelta
+
+    start_date = date.today() - timedelta(days=days)
+
+    result = await db.execute(
+        select(DailyStats)
+        .where(
+            DailyStats.user_id == user_id,
+            DailyStats.date >= start_date,
+        )
+        .order_by(DailyStats.date)
+    )
+    stats = list(result.scalars().all())
+
+    curve_data = []
+    for stat in stats:
+        accuracy = 0.0
+        if stat.words_reviewed > 0:
+            accuracy = round(stat.words_correct / stat.words_reviewed * 100, 1)
+
+        curve_data.append({
+            "date": stat.date.isoformat(),
+            "words_learned": stat.words_learned,
+            "words_reviewed": stat.words_reviewed,
+            "accuracy": accuracy,
+            "study_time": stat.study_time,
+        })
+
+    return curve_data
+
+
+async def get_weekly_stats(db: AsyncSession, user_id: int) -> dict[str, Any]:
+    """获取本周学习统计"""
+    from datetime import timedelta
+
+    today = date.today()
+    week_start = today - timedelta(days=today.weekday())  # 本周一
+
+    result = await db.execute(
+        select(
+            func.sum(DailyStats.words_learned).label("total_learned"),
+            func.sum(DailyStats.words_reviewed).label("total_reviewed"),
+            func.sum(DailyStats.words_correct).label("total_correct"),
+            func.sum(DailyStats.study_time).label("total_time"),
+            func.count().label("active_days"),
+        ).where(
+            DailyStats.user_id == user_id,
+            DailyStats.date >= week_start,
+        )
+    )
+    row = result.one()
+
+    accuracy = 0.0
+    if row.total_reviewed and row.total_reviewed > 0:
+        accuracy = round(row.total_correct / row.total_reviewed * 100, 1)
+
+    return {
+        "total_learned": row.total_learned or 0,
+        "total_reviewed": row.total_reviewed or 0,
+        "accuracy": accuracy,
+        "total_time": row.total_time or 0,
+        "active_days": row.active_days or 0,
+        "daily_goal": 20,
+        "goal_achieved_days": 0,
+    }
+
+
+async def get_monthly_stats(db: AsyncSession, user_id: int) -> dict[str, Any]:
+    """获取本月学习统计"""
+    today = date.today()
+    month_start = date(today.year, today.month, 1)
+
+    result = await db.execute(
+        select(
+            func.sum(DailyStats.words_learned).label("total_learned"),
+            func.sum(DailyStats.words_reviewed).label("total_reviewed"),
+            func.sum(DailyStats.words_correct).label("total_correct"),
+            func.sum(DailyStats.study_time).label("total_time"),
+            func.count().label("active_days"),
+        ).where(
+            DailyStats.user_id == user_id,
+            DailyStats.date >= month_start,
+        )
+    )
+    row = result.one()
+
+    accuracy = 0.0
+    if row.total_reviewed and row.total_reviewed > 0:
+        accuracy = round(row.total_correct / row.total_reviewed * 100, 1)
+
+    return {
+        "total_learned": row.total_learned or 0,
+        "total_reviewed": row.total_reviewed or 0,
+        "accuracy": accuracy,
+        "total_time": row.total_time or 0,
+        "active_days": row.active_days or 0,
+    }
+
+
+async def get_learning_curve(
+    db: AsyncSession,
+    user_id: int,
+    days: int = 30,
+) -> list[dict[str, Any]]:
+    """获取学习曲线数据
+
+    Args:
+        db: 数据库会话
+        user_id: 用户ID
+        days: 获取最近多少天的数据
+
+    Returns:
+        学习曲线数据列表，每天包含日期、学习词汇数、复习词汇数、正确率
+    """
+    from datetime import timedelta
+
+    start_date = date.today() - timedelta(days=days)
+
+    result = await db.execute(
+        select(DailyStats)
+        .where(
+            DailyStats.user_id == user_id,
+            DailyStats.date >= start_date,
+        )
+        .order_by(DailyStats.date)
+    )
+    stats = list(result.scalars().all())
+
+    curve_data = []
+    for stat in stats:
+        accuracy = 0.0
+        if stat.words_reviewed > 0:
+            accuracy = round(stat.words_correct / stat.words_reviewed * 100, 1)
+
+        curve_data.append({
+            "date": stat.date.isoformat(),
+            "words_learned": stat.words_learned,
+            "words_reviewed": stat.words_reviewed,
+            "accuracy": accuracy,
+            "study_time": stat.study_time,
+        })
+
+    return curve_data
+
+
+async def get_weekly_stats(db: AsyncSession, user_id: int) -> dict[str, Any]:
+    """获取本周学习统计"""
+    from datetime import timedelta
+
+    today = date.today()
+    week_start = today - timedelta(days=today.weekday())  # 本周一
+
+    result = await db.execute(
+        select(
+            func.sum(DailyStats.words_learned).label("total_learned"),
+            func.sum(DailyStats.words_reviewed).label("total_reviewed"),
+            func.sum(DailyStats.words_correct).label("total_correct"),
+            func.sum(DailyStats.study_time).label("total_time"),
+            func.count().label("active_days"),
+        ).where(
+            DailyStats.user_id == user_id,
+            DailyStats.date >= week_start,
+        )
+    )
+    row = result.one()
+
+    accuracy = 0.0
+    if row.total_reviewed and row.total_reviewed > 0:
+        accuracy = round(row.total_correct / row.total_reviewed * 100, 1)
+
+    return {
+        "total_learned": row.total_learned or 0,
+        "total_reviewed": row.total_reviewed or 0,
+        "accuracy": accuracy,
+        "total_time": row.total_time or 0,
+        "active_days": row.active_days or 0,
+        "daily_goal": 20,
+        "goal_achieved_days": 0,
+    }
+
+
+async def get_monthly_stats(db: AsyncSession, user_id: int) -> dict[str, Any]:
+    """获取本月学习统计"""
+    today = date.today()
+    month_start = date(today.year, today.month, 1)
+
+    result = await db.execute(
+        select(
+            func.sum(DailyStats.words_learned).label("total_learned"),
+            func.sum(DailyStats.words_reviewed).label("total_reviewed"),
+            func.sum(DailyStats.words_correct).label("total_correct"),
+            func.sum(DailyStats.study_time).label("total_time"),
+            func.count().label("active_days"),
+        ).where(
+            DailyStats.user_id == user_id,
+            DailyStats.date >= month_start,
+        )
+    )
+    row = result.one()
+
+    accuracy = 0.0
+    if row.total_reviewed and row.total_reviewed > 0:
+        accuracy = round(row.total_correct / row.total_reviewed * 100, 1)
+
+    return {
+        "total_learned": row.total_learned or 0,
+        "total_reviewed": row.total_reviewed or 0,
+        "accuracy": accuracy,
+        "total_time": row.total_time or 0,
+        "active_days": row.active_days or 0,
+    }

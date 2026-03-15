@@ -139,6 +139,122 @@ import { formatDate, isValidEmail } from '@abandon/utils';
 - **Phase 6**: 测试与优化
 - **Phase 7**: 部署上线
 
+## 阿里云部署指南
+
+### 前置条件
+
+- 阿里云账户
+- ECS实例 (推荐配置: 2核4GB内存, Ubuntu 22.04 LTS)
+- RDS PostgreSQL 15+ 实例
+- Redis 7+ 实例 (可选，使用阿里云ElastiCache)
+- 域名 + SSL证书
+
+### ECS 环境配置
+
+```bash
+# 更新系统
+sudo apt update && sudo apt upgrade -y
+
+# 安装Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+
+# 安装Docker Compose
+sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+
+# 启动Docker
+sudo systemctl start docker
+sudo systemctl enable docker
+```
+
+### 部署步骤
+
+1. **克隆项目**
+```bash
+git clone <your-repo-url>
+cd Abandon
+```
+
+2. **配置环境变量**
+```bash
+# 复制生产环境配置
+cp .env.production.example .env.production
+
+# 编辑配置文件，填入阿里云RDS和Redis信息
+nano .env.production
+```
+
+3. **启动服务**
+```bash
+# 使用生产环境配置
+docker-compose -f docker-compose.yml up -d
+```
+
+4. **配置Nginx反向代理**
+```bash
+# 安装Nginx
+sudo apt install nginx -y
+
+# 配置SSL和反向代理
+sudo nano /etc/nginx/sites-available/abandon
+```
+
+### 必需的环境变量
+
+```env
+# 数据库 (阿里云RDS)
+DATABASE_URL=postgresql+asyncpg://user:password@rds-endpoint:5432/abandon
+
+# Redis (阿里云ElastiCache或自建)
+REDIS_URL=redis://:password@redis-endpoint:6379/0
+
+# JWT密钥 (生成强密钥)
+JWT_SECRET_KEY=your-strong-secret-key-min-32-chars
+APP_SECRET_KEY=your-strong-app-secret-key-min-32-chars
+
+# 数据库凭证
+POSTGRES_USER=your-db-user
+POSTGRES_PASSWORD=your-strong-db-password
+
+# 应用环境
+APP_ENV=production
+DEBUG=false
+
+# CORS配置
+CORS_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
+```
+
+### 监控和日志
+
+```bash
+# 查看容器日志
+docker-compose logs -f api
+
+# 查看容器状态
+docker-compose ps
+
+# 进入容器调试
+docker-compose exec api bash
+```
+
+### 常见问题
+
+**Q: 如何更新应用?**
+```bash
+git pull origin main
+docker-compose down
+docker-compose up -d
+```
+
+**Q: 如何备份数据库?**
+- 使用阿里云RDS自动备份功能
+- 或手动导出: `pg_dump -h host -U user -d abandon > backup.sql`
+
+**Q: 如何配置SSL证书?**
+- 使用阿里云SSL证书服务
+- 或使用Let's Encrypt + Certbot
+
 ---
 
 详细规划见 `docs/` 目录下各文档。

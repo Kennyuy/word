@@ -1,0 +1,28 @@
+# Development override for Docker Compose
+# Enables hot reload and development features
+
+services:
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+      target: builder
+    volumes:
+      - ./services/api:/app
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-abandon}:${POSTGRES_PASSWORD:-abandon123}@postgres:5432/${POSTGRES_DB:-abandon}
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key}
+      - DEBUG=true
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile.dev
+    volumes:
+      - ./apps/web:/app/apps/web
+      - ./packages:/app/packages
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    command: pnpm --filter web dev --host
